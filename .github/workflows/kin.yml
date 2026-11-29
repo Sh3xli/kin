@@ -1,0 +1,77 @@
+# Every hour: pull both bands from Garmin, lock the data with your passcode,
+# and publish the app with the fresh data on GitHub Pages.
+name: Kin sync
+
+on:
+  schedule:
+    - cron: "7 * * * *"     # every hour at :07 (GitHub may run it a few minutes late)
+  workflow_dispatch:         # "Run workflow" button for an instant sync
+  push:
+    branches: [main]         # republish when you change the app itself
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: kin
+  cancel-in-progress: false
+
+jobs:
+  sync-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        if: github.event_name != 'push'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: sync/requirements.txt
+
+      - name: Pull from Garmin
+        if: github.event_name != 'push'
+        id: sync
+        continue-on-error: true      # still publish what we have; the run is marked failed below
+        run: |
+          pip install -q -r sync/requirements.txt
+          python sync/kin_sync.py
+        env:
+          KIN_PASSCODE: ${{ secrets.KIN_PASSCODE }}
+          KIN_TOKEN_KEY: ${{ secrets.KIN_TOKEN_KEY }}
+          KIN_TZ: ${{ vars.KIN_TZ || 'Asia/Dubai' }}
+
+      - name: Keep the new data and refreshed sign-in
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "kin-sync"
+          git config user.email "kin-sync@users.noreply.github.com"
+          if [ -f data/kin.enc.json ]; then git add data/kin.enc.json; fi
+          git add sync/tokens
+          git diff --cached --quiet || (git commit -q -m "Sync band data" && git push -q)
+
+      - name: Gather the site
+        run: |
+          mkdir -p _site
+          cp index.html styles.css app.js data.js sw.js manifest.webmanifest _site/
+          cp -r icons assets _site/
+          if [ -d data ]; then cp -r data _site/; fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Report a failed sync
+        if: steps.sync.outcome == 'failure'
+        run: |
+          echo "::error::The Garmin sync failed for at least one band. See the 'Pull from Garmin' step."
+          exit 1

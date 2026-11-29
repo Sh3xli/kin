@@ -1,0 +1,8 @@
+# never upload these
+sync/.token_key
+sync/raw/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.claude/
