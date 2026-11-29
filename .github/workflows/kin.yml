@@ -60,7 +60,14 @@ jobs:
           git config user.email "kin-sync@users.noreply.github.com"
           if [ -f data/kin.enc.json ]; then git add data/kin.enc.json; fi
           git add sync/tokens
-          git diff --cached --quiet || (git commit -q -m "Sync band data" && git push -q)
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Sync band data"
+          # if something else was pushed while this ran, put this sync on top and try again
+          for i in 1 2 3; do
+            git push -q && exit 0
+            git pull -q --rebase -X theirs origin main
+          done
+          exit 1
 
       - name: Gather the site
         if: steps.sync.outputs.skipped != 'true'
