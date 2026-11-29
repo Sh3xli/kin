@@ -34,6 +34,8 @@ BACKFILL_DAYS = 35  # how far back to fill gaps
 MAX_NEW_DAYS = 6    # missing older days fetched per run
 SETTLE_HOURS = 4    # before this local hour, yesterday is fetched again
 PAUSE = 0.4         # seconds between Garmin calls
+RECHECK_HOURS = 20  # an empty recent day is asked for again after this long
+RECHECK_DAYS = 14   # ...if it's within this many days of today
 
 
 def log(msg: str) -> None:
@@ -86,19 +88,42 @@ def save_tokens(pid: str, api, token_key: str) -> None:
         (TOKENS / f"{pid}.enc").write_bytes(seal_tokens(dumps(), token_key))
 
 
-def dates_to_fetch(today: date, have: set[str], hour: int) -> list[str]:
+def has_band_data(v: dict) -> bool:
+    return bool((v.get("steps") or {}).get("total") or (v.get("hr") or {}).get("resting")
+                or (v.get("sleep") or {}).get("asleep"))
+
+
+def dates_to_fetch(today: date, have: dict, hour: int, now_utc: datetime | None = None) -> list[str]:
+    """Today always; yesterday early in the morning; then missing days, newest first.
+    A stored day with no band data counts as missing too (Garmin may not have had it
+    yet, or a fetch came back empty), but recent ones only once every RECHECK_HOURS."""
+    now_utc = now_utc or datetime.now(timezone.utc)
+
+    def needs(k: str) -> bool:
+        v = have.get(k)
+        if v is None:
+            return True
+        if has_band_data(v):
+            return False
+        checked = v.get("checked")
+        if not checked:
+            return True
+        age_days = (today - date.fromisoformat(k)).days
+        age_h = (now_utc - datetime.fromisoformat(checked)).total_seconds() / 3600
+        return age_days <= RECHECK_DAYS and age_h >= RECHECK_HOURS
+
     yesterday = (today - timedelta(days=1)).isoformat()
     want = [today.isoformat()]
-    if hour < SETTLE_HOURS or yesterday not in have:
+    if hour < SETTLE_HOURS or needs(yesterday):
         want.append(yesterday)
-    missing = [(today - timedelta(days=i)).isoformat() for i in range(2, BACKFILL_DAYS)]
-    want += [d for d in missing if d not in have][:MAX_NEW_DAYS]
+    older = [(today - timedelta(days=i)).isoformat() for i in range(2, BACKFILL_DAYS)]
+    want += [d for d in older if needs(d)][:MAX_NEW_DAYS]
     return want
 
 
 def sync_person(pid, api, prev_days: dict, today: date, fallback_off_ms: int, raw_dir: Path | None, hour: int = 0) -> dict:
     days = dict(prev_days)
-    todo = dates_to_fetch(today, set(prev_days), hour)
+    todo = dates_to_fetch(today, prev_days, hour)
     try:
         acts = api.get_activities_by_date(min(todo), max(todo)) or []
     except Exception as e:
@@ -110,6 +135,7 @@ def sync_person(pid, api, prev_days: dict, today: date, fallback_off_ms: int, ra
         if raw_dir:
             (raw_dir / f"{pid}-{d}.json").write_text(json.dumps(raw, indent=1, default=str))
         days[d] = normalize_day(d, raw, fallback_off_ms)
+        days[d]["checked"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     worn = sorted(k for k, v in days.items() if (v.get("steps") or {}).get("total") or (v.get("hr") or {}).get("resting"))
     log(f"  {pid}: fetched {len(todo)} days, {len(days)} on file, {len(worn)} with band data"
         + (f" (earliest {worn[0]})" if worn else ""))
