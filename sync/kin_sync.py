@@ -139,12 +139,6 @@ def sync_person(pid, api, prev_days: dict, today: date, fallback_off_ms: int, ra
     worn = sorted(k for k, v in days.items() if (v.get("steps") or {}).get("total") or (v.get("hr") or {}).get("resting"))
     log(f"  {pid}: fetched {len(todo)} days, {len(days)} on file, {len(worn)} with band data"
         + (f" (earliest {worn[0]})" if worn else ""))
-    # last two weeks at a glance, oldest first: S = steps, h = heart rate only, . = nothing, _ = not fetched
-    strip = ""
-    for i in range(13, -1, -1):
-        v = days.get((today - timedelta(days=i)).isoformat())
-        strip += "_" if v is None else "S" if (v.get("steps") or {}).get("total") else "h" if (v.get("hr") or {}).get("resting") else "."
-    log(f"  {pid}: last 14 days {strip}")
     return days
 
 
