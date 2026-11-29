@@ -143,7 +143,7 @@
     });
     if (nowDot) {
       const last = segs[segs.length - 1], p = last[last.length - 1];
-      s += `<circle class="ping" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5"/><circle class="dot-now" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.6"/>`;
+      s += `<circle class="dot-now" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.6"/>`;
     }
     return s + '</svg>';
   }
