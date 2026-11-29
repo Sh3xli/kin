@@ -1,5 +1,5 @@
 // Kin service worker: the app works offline after the first visit.
-const VERSION = 'kin-v7';
+const VERSION = 'kin-v8';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'manifest.webmanifest',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'assets/coast.webp', 'assets/coast-fg.webp', 'assets/desert.webp', 'assets/desert-fg.webp', 'assets/night.webp', 'assets/night-fg.webp',

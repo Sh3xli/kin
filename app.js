@@ -437,7 +437,7 @@
         + explain('Energy is a reserve from 0 to 100. Sleep and calm moments fill it; stress and activity use it up. A good night should leave you waking above 70.');
       case 'steps': return head(D.steps.total, 'steps', `${Math.round((D.steps.total / D.steps.goal) * 100)}% of ${fmt(D.steps.goal)}, ${D.steps.km} km.`)
         + `<section class="sh-card"><h4><span>By hour</span><span>peak ${fmt(Math.max(...D.steps.hourly.filter((v) => v != null)))}</span></h4>${bars(D.steps.hourly, { w: 320, h: 96, gap: 0.3, stagger: 18 })}${axis24}</section>`
-        + list([['Goal', fmt(D.steps.goal)], ['Distance', D.steps.km + ' km'], ['Active calories', fmt(D.cal.active) + ' kcal']])
+        + list([['Goal', fmt(D.steps.goal)], ['Distance', D.steps.km == null ? '–' : D.steps.km + ' km'], ['Calories', fmt(D.cal.total) + ' kcal'], ['From moving', fmt(D.cal.active) + ' kcal']])
         + last7('Last 7 days', (x) => x.steps.total, { goal: D.steps.goal });
       case 'heart': return head(H.resting, 'bpm resting', `${H.min} to ${H.max} bpm across the day.`)
         + `<section class="sh-card"><h4><span>Today</span><span>${D.isToday ? 'now ' + H.now + ' bpm' : ''}</span></h4>${line(H.series, { w: 320, h: 110, slots: 96 })}${axis24}</section>`
