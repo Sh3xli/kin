@@ -110,7 +110,9 @@ def sync_person(pid, api, prev_days: dict, today: date, fallback_off_ms: int, ra
         if raw_dir:
             (raw_dir / f"{pid}-{d}.json").write_text(json.dumps(raw, indent=1, default=str))
         days[d] = normalize_day(d, raw, fallback_off_ms)
-    log(f"  {pid}: fetched {len(todo)} days, {len(days)} on file")
+    worn = sorted(k for k, v in days.items() if (v.get("steps") or {}).get("total") or (v.get("hr") or {}).get("resting"))
+    log(f"  {pid}: fetched {len(todo)} days, {len(days)} on file, {len(worn)} with band data"
+        + (f" (earliest {worn[0]})" if worn else ""))
     return days
 
 
