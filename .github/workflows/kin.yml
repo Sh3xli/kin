@@ -1,7 +1,8 @@
 # Every 30 minutes: pull both bands from Garmin, lock the data with your passcode,
 # and publish the app with the fresh data on GitHub Pages.
 #
-# On-time runs come from an outside timer (cron-job.org) that presses
+# On-time runs come from an outside timer (Task Scheduler on the home PC,
+# see sync/install_timer.ps1, or cron-job.org) that presses
 # "Run workflow" through GitHub's API at :00 and :30. GitHub's own schedule
 # below is the backup: it skips itself when a sync ran in the last 20 minutes.
 name: Kin sync

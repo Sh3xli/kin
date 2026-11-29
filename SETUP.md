@@ -72,7 +72,22 @@ Open the address in **Safari**, enter the passcode, then tap **Share → Add to 
 
 ## 6. On-time syncs with an outside timer
 
-GitHub's own schedule is best-effort and often runs late or skips. A free timer at **cron-job.org** asks GitHub to sync at :00 and :30 every hour instead. GitHub's schedule stays on as a backup, and it skips itself when the timer already ran.
+GitHub's own schedule is best-effort and often runs late or skips. An outside timer asks GitHub to sync at :00 and :30 every hour instead. GitHub's schedule stays on as a backup, and it skips itself when the timer already ran.
+
+### On your computer (set up)
+
+Windows Task Scheduler runs `sync/timer_tick.ps1` at :00 and :30. It uses the GitHub CLI's sign-in (`gh auth login`), so there's no extra key. It works while you're signed in to Windows and the computer is awake; when it's off or asleep, GitHub's schedule takes over.
+
+```
+powershell -ExecutionPolicy Bypass -File sync\install_timer.ps1          # set up or update
+powershell -ExecutionPolicy Bypass -File sync\install_timer.ps1 -Remove  # take it away
+```
+
+Each call is logged in `%LOCALAPPDATA%\Kin\timer.log`. The task is called **Kin sync timer** in Task Scheduler.
+
+### Always on, with cron-job.org (optional)
+
+For on-time syncs even when the computer is off, a free timer at cron-job.org can make the same call. If you add it, remove the computer timer so the two don't both run.
 
 **a. Make a GitHub key that can only start this sync.**
 On GitHub: profile picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
