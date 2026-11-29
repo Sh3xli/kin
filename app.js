@@ -528,16 +528,25 @@
   }
   const placeKnobs = (root = document, anim = false) => $$('.seg, .days', root).forEach((s) => placeKnob(s, anim));
 
-  function renderView({ rise = true } = {}) {
+  function renderView({ rise = true, quiet = false } = {}) {
     const V = VIEWS[S.tab];
+    if (quiet) view.classList.add('no-motion');
     const text = V.text(), controls = V.controls();
     view.classList.toggle('no-cover', !V.cover);
     view.innerHTML = clean(`${V.cover ? `<div id="vcover">${V.cover()}</div>` : ''}${text || controls ? `<header class="vhead${rise ? '' : ' still'}"><div class="vtext">${text}</div>${controls}</header>` : '<div style="height:16px"></div>'}<div class="vbody${rise ? ' rise' : ''}" id="vbody">${V.body()}</div>`);
     placeKnobs(view, false);
     const cv = $('.cover', view);
-    if (cv) { cv.classList.remove('in'); const imgs = $$('img', cv); Promise.all(imgs.map((im) => (im.decode ? im.decode().catch(() => {}) : null))).then(() => hydrate(cv)); }
-    hydrate($('#vbody'));
+    if (quiet) {
+      // a silent refresh: everything lands in its final state, nothing re-animates
+      if (cv) cv.classList.add('in');
+      $('#vbody').classList.add('in');
+      requestAnimationFrame(() => requestAnimationFrame(() => view.classList.remove('no-motion')));
+    } else {
+      if (cv) { cv.classList.remove('in'); const imgs = $$('img', cv); Promise.all(imgs.map((im) => (im.decode ? im.decode().catch(() => {}) : null))).then(() => hydrate(cv)); }
+      hydrate($('#vbody'));
+    }
     S.rendered = Date.now();
+    S.dayKey = KIN.key(new Date());
     parallax();
   }
   function renderBody() {
@@ -562,11 +571,15 @@
     } else fn(true);
   }
 
-  // parallax: the photo drifts slower than the page, the number a little faster than the photo
-  let ticking = false;
+  // parallax: the photo drifts slower than the page, the number a little faster than the photo.
+  // Only the cover gets the value (setting it higher up made every label restyle on every frame),
+  // and nothing is written once the cover has scrolled away.
+  let ticking = false, lastSy = -1;
   function parallax() {
-    const y = Math.min(scroller.scrollTop, 900);
-    view.style.setProperty('--sy', String(calm.matches ? 0 : y));
+    const cv = $('.cover', view);
+    const y = calm.matches || !cv ? 0 : Math.min(scroller.scrollTop, cv.offsetHeight);
+    if (cv && y !== lastSy) { cv.style.setProperty('--sy', String(y)); lastSy = y; }
+    if (!cv) lastSy = -1;
     stage.classList.toggle('scrolled', scroller.scrollTop > (VIEWS[S.tab].cover ? 380 : 8));
     ticking = false;
   }
@@ -724,9 +737,20 @@
   });
   scroller.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(parallax); } }, { passive: true });
   addEventListener('resize', () => placeKnobs(document, false));
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && Date.now() - (S.rendered || 0) > 10 * 60 * 1000 && !document.body.classList.contains('sheet-open')) renderView({ rise: true });
-  });
+  // coming back to the app: look for a newer sync, and only redraw (quietly) if something changed
+  let checking = false, lastCheck = Date.now();
+  async function refreshQuietly() {
+    if (checking || Date.now() - lastCheck < 60 * 1000 || document.body.classList.contains('sheet-open')) return;
+    checking = true; lastCheck = Date.now();
+    try {
+      const before = KIN.synced;
+      await KIN.load();
+      if (KIN.mode === 'locked') { openSheet(unlockHTML(), 'unlock'); return; }
+      if (KIN.synced !== before || KIN.key(new Date()) !== S.dayKey) renderView({ rise: false, quiet: true });
+      else { const f = $('.foot p', view); if (f) f.innerHTML = syncNote(); }
+    } catch (e) { /* offline: keep what's on screen */ } finally { checking = false; }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshQuietly(); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => { if (store.get('theme', null) == null) document.documentElement.dataset.theme = e.matches ? 'dark' : 'light'; });
 
   /* ---------- start: load the synced data, ask for the passcode if it's locked ---------- */

@@ -73,6 +73,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
   view-transition-name: view; counter-reset: card;
 }
 #view.no-cover { padding-top: calc(env(safe-area-inset-top) + 70px); }
+#view.no-motion, #view.no-motion * { transition: none !important; animation: none !important; }
 
 /* ---------- cover: photo, type, cut-out foreground ---------- */
 .cover {
