@@ -1,13 +1,14 @@
 """Pull both bands from Garmin Connect and write the locked data file the app reads.
 
-Run by GitHub Actions every hour (see .github/workflows/kin.yml), or by hand:
+Run by GitHub Actions every 30 minutes (see .github/workflows/kin.yml), or by hand:
 
     KIN_PASSCODE=... KIN_TOKEN_KEY=... KIN_TZ=Asia/Dubai python sync/kin_sync.py
     python sync/kin_sync.py --demo          # stand-in Garmin, no accounts needed
 
-Each run fetches today and yesterday, plus a few missing older days, so the
-first week or so of history fills in over the first few runs without hammering
-Garmin. Everything is merged into data/kin.enc.json.
+Each run fetches today, re-checks yesterday in the early morning (when late
+sleep and stats settle) or if it's missing, and fills a few missing older days,
+so history builds up without hammering Garmin. Everything is merged into
+data/kin.enc.json.
 """
 from __future__ import annotations
 
@@ -30,7 +31,8 @@ TOKENS = ROOT / "sync" / "tokens"
 PEOPLE = ("a", "b")
 KEEP_DAYS = 60      # history kept in the file
 BACKFILL_DAYS = 35  # how far back to fill gaps
-MAX_NEW_DAYS = 6    # older days fetched per run, on top of today and yesterday
+MAX_NEW_DAYS = 6    # missing older days fetched per run
+SETTLE_HOURS = 4    # before this local hour, yesterday is fetched again
 PAUSE = 0.4         # seconds between Garmin calls
 
 
@@ -76,16 +78,19 @@ def save_tokens(pid: str, api, token_key: str) -> None:
         (TOKENS / f"{pid}.enc").write_bytes(seal_tokens(dumps(), token_key))
 
 
-def dates_to_fetch(today: date, have: set[str]) -> list[str]:
-    want = [today.isoformat(), (today - timedelta(days=1)).isoformat()]
+def dates_to_fetch(today: date, have: set[str], hour: int) -> list[str]:
+    yesterday = (today - timedelta(days=1)).isoformat()
+    want = [today.isoformat()]
+    if hour < SETTLE_HOURS or yesterday not in have:
+        want.append(yesterday)
     missing = [(today - timedelta(days=i)).isoformat() for i in range(2, BACKFILL_DAYS)]
     want += [d for d in missing if d not in have][:MAX_NEW_DAYS]
     return want
 
 
-def sync_person(pid, api, prev_days: dict, today: date, fallback_off_ms: int, raw_dir: Path | None) -> dict:
+def sync_person(pid, api, prev_days: dict, today: date, fallback_off_ms: int, raw_dir: Path | None, hour: int = 0) -> dict:
     days = dict(prev_days)
-    todo = dates_to_fetch(today, set(prev_days))
+    todo = dates_to_fetch(today, set(prev_days), hour)
     try:
         acts = api.get_activities_by_date(min(todo), max(todo)) or []
     except Exception as e:
@@ -146,7 +151,7 @@ def main() -> int:
                 if not token_key:
                     raise RuntimeError("KIN_TOKEN_KEY is not set")
                 api = login(pid, token_key)
-            entry["days"] = sync_person(pid, api, entry["days"], today, fallback_off_ms, args.raw)
+            entry["days"] = sync_person(pid, api, entry["days"], today, fallback_off_ms, args.raw, now.hour)
             if not args.demo:
                 save_tokens(pid, api, token_key)
             entry["synced"] = datetime.now(timezone.utc).isoformat(timespec="seconds")

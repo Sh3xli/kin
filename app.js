@@ -498,10 +498,10 @@
     catch (e) { body.innerHTML = unlockHTML('That passcode didn’t open it. Check it and try again.'); $('#pass', body).focus(); }
   }
   const aboutHTML = () => KIN.mode === 'real' ? `<div class="sh-head"><div class="eyebrow">Your data</div><h2>Synced</h2></div>
-    <p class="explain" style="color:var(--ink)">These pages show your real band data. GitHub pulls it from both Garmin accounts every hour, locks it with your shared passcode, and this phone unlocks it.</p>
+    <p class="explain" style="color:var(--ink)">These pages show your real band data. GitHub pulls it from both Garmin accounts every 30 minutes, locks it with your shared passcode, and this phone unlocks it.</p>
     <p class="explain">If one band stops updating, its Garmin sign-in has probably expired. Run setup_login.py for that band again.</p>` : `<div class="sh-head"><div class="eyebrow">Your data</div><h2>Connecting</h2></div>
     <p class="explain" style="color:var(--ink)">Everything here is realistic sample data, so you can try the whole app now.</p>
-    <p class="explain">The sync is ready: once it’s set up (see SETUP.md), GitHub pulls both bands from Garmin every hour, locks the data with a passcode you both share, and these pages switch to your real numbers.</p>`;
+    <p class="explain">The sync is ready: once it’s set up (see SETUP.md), GitHub pulls both bands from Garmin every 30 minutes, locks the data with a passcode you both share, and these pages switch to your real numbers.</p>`;
 
   /* ================= rendering + motion ================= */
   const view = $('#view');

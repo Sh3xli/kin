@@ -1,11 +1,11 @@
 # Setting up Kin with your real band data
 
-About 20 minutes, once. After that it runs by itself every hour.
+About 20 minutes, once. After that it runs by itself every 30 minutes.
 
 ## How it works
 
 ```
-Your Garmin accounts ──(every hour, on GitHub)──▶ kin_sync.py ──▶ data/kin.enc.json ──▶ Kin on both iPhones
+Your Garmin accounts ──(every 30 min, on GitHub)──▶ kin_sync.py ──▶ data/kin.enc.json ──▶ Kin on both iPhones
                                                     locks the data with                 unlocks it on the phone
                                                     your shared passcode                with the same passcode
 ```
@@ -64,7 +64,7 @@ Then **Actions → Kin sync → Run workflow**. After about two minutes the app 
 https://<your-github-username>.github.io/<repository-name>/
 ```
 
-The first run brings in today, yesterday and six older days. Each hourly run adds six more, so about five weeks of history fills in over the first few hours.
+The first run brings in today, yesterday and six older days. Each run after that adds six more, so about five weeks of history fills in over the first few hours.
 
 ## 5. Put it on both iPhones
 
