@@ -163,6 +163,10 @@ def normalize_day(day: str, raw: dict[str, Any], fallback_offset_ms: int = 0) ->
     hr_series = bin_series([(clk.from_gmt(p[0]), p[1]) for p in (pick(hr_raw, "heartRateValues") or [])
                             if isinstance(p, (list, tuple)) and len(p) >= 2])
     hr_valid = [v for v in hr_series if v is not None]
+    hr_ts = [parse_gmt(p[0]) for p in (pick(hr_raw, "heartRateValues") or [])
+             if isinstance(p, (list, tuple)) and len(p) >= 2 and p[1] is not None]
+    # when the band last handed data to Garmin (its own upload time, else its newest heart-rate reading)
+    sent = parse_gmt(pick(stats, "lastSyncTimestampGMT")) or max([t for t in hr_ts if t] or [0]) or None
     if not sleep_hr and bed is not None and wake is not None:
         sleep_hr = [v for i, v in enumerate(hr_series) if v is not None and max(bed, 0) <= i * 15 < wake]
 
@@ -227,7 +231,7 @@ def normalize_day(day: str, raw: dict[str, Any], fallback_offset_ms: int = 0) ->
         "stress": {"series": st_series, "avg": _int(pick(stats, "averageStressLevel") or pick(stress_raw, "avgStressLevel")),
                    "buckets": {"rest": sec_min("restStressDuration") or 0, "low": sec_min("lowStressDuration") or 0,
                                "med": sec_min("mediumStressDuration") or 0, "high": sec_min("highStressDuration") or 0}},
-        "energy": {"series": en_series, "now": _int(pick(stats, "bodyBatteryMostRecentValue")) if not en_valid else en_valid[-1],
+        "energy": {"series": en_series, "now": _int(pick(stats, "bodyBatteryMostRecentValue")) or (en_valid[-1] if en_valid else None),
                    "high": _int(pick(stats, "bodyBatteryHighestValue")) or (max(en_valid) if en_valid else None),
                    "low": _int(pick(stats, "bodyBatteryLowestValue")) or (min(en_valid) if en_valid else None),
                    "charged": _int(pick(stats, "bodyBatteryChargedValue") or pick(bb0, "charged")),
@@ -249,6 +253,7 @@ def normalize_day(day: str, raw: dict[str, Any], fallback_offset_ms: int = 0) ->
                "today": None if moderate is None and vigorous is None else (moderate or 0) + 2 * (vigorous or 0),
                "goal": _int(pick(stats, "intensityMinutesGoal")) or 150, "week": None},
         "workout": workout,
+        "sent": sent,
     }
 
 

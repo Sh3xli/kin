@@ -243,7 +243,7 @@
   function lock() { try { localStorage.removeItem('kin-passcode'); } catch (e) { /* ignore */ } }
   const status = (pid) => {
     const p = REAL.people && REAL.people[pid];
-    return p ? { synced: p.synced, error: p.error, connected: p.connected !== false } : null;
+    return p ? { synced: p.synced, sent: p.sent, error: p.error, connected: p.connected !== false } : null;
   };
 
   window.KIN = {

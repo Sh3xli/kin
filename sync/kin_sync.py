@@ -154,7 +154,8 @@ def main() -> int:
     people, failures = {}, []
     for pid in PEOPLE:
         prev = previous.get("people", {}).get(pid, {})
-        entry = {"days": prev.get("days", {}), "synced": prev.get("synced"), "error": None, "connected": True}
+        entry = {"days": prev.get("days", {}), "synced": prev.get("synced"), "sent": prev.get("sent"),
+                 "error": None, "connected": True}
         try:
             if args.demo:
                 from demo_garmin import DemoGarmin
@@ -172,6 +173,8 @@ def main() -> int:
             if not args.demo:
                 save_tokens(pid, api, token_key)
             entry["synced"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            sent = max([d.get("sent") or 0 for d in entry["days"].values()] + [entry["sent"] or 0])
+            entry["sent"] = sent or None
         except Exception as e:
             msg = f"{type(e).__name__}: {e}"[:200]
             log(f"  {pid}: failed, keeping earlier data. {msg}")

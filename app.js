@@ -230,7 +230,14 @@
     if (KIN.mode !== 'real') return 'Sample pages for now, not your bands yet. <button type="button" data-act="about">How to connect them</button>';
     const st = KIN.status(S.person);
     if (!st || !st.connected) return `${esc(nameOf(S.person))}’s band isn’t connected yet.`;
-    return `Synced from Garmin ${ago(st.synced)}.${st.error ? ` ${esc(st.error)}` : ''}`;
+    if (st.error) return `Synced from Garmin ${ago(st.synced)}. ${esc(st.error)}`;
+    // Garmin only has what the band last uploaded through the Garmin Connect app, so say when that was
+    const lag = st.sent ? (Date.now() - st.sent) / 60000 : null;
+    if (lag == null) return `Synced from Garmin ${ago(st.synced)}.`;
+    const sent = `Band last sent data ${ago(new Date(st.sent).toISOString())}`;
+    return lag > 60
+      ? `${sent}, so newer numbers aren’t here yet. Open Garmin Connect to send them; Kin picks them up at the next half hour.`
+      : `${sent} · checked ${ago(st.synced)}.`;
   }
   const foot = () => `<div class="foot"><p>${syncNote()}</p>${barcode('KIN' + dayNo(dateOf(S.off)) + S.person.toUpperCase())}</div>`;
 
@@ -483,7 +490,7 @@
     return `<div class="sh-head"><div class="eyebrow">Kin</div><h2>Settings</h2></div>
       <section class="sh-card"><h4><span>Names</span></h4>${fields}</section>
       <section class="sh-card"><h4><span>This phone belongs to</span></h4><div class="seg" role="group" aria-label="This phone belongs to"><span class="knob"></span>${['a', 'b'].map((p) => `<button type="button" data-me="${p}" class="${S.me === p ? 'on' : ''}" style="flex:1">${av(p)}${esc(S.names[p] || (p === 'a' ? 'Coast' : 'Desert'))}</button>`).join('')}</div></section>
-      ${KIN.mode === 'real' ? `<section class="sh-card"><h4><span>Garmin sync</span></h4>${['a', 'b'].map((p) => { const st = KIN.status(p); return `<div class="setrow" style="padding:6px 0"><p>${esc(S.names[p] || (p === 'a' ? 'Coast band' : 'Desert band'))}<small>${!st || !st.connected ? 'Not connected yet' : `Synced ${ago(st.synced)}${st.error ? ' · ' + esc(st.error) : ''}`}</small></p></div>`; }).join('')}<div style="margin-top:12px"><button type="button" class="btn" data-act="lock" style="width:100%">Lock this phone</button></div></section>` : ''}
+      ${KIN.mode === 'real' ? `<section class="sh-card"><h4><span>Garmin sync</span></h4>${['a', 'b'].map((p) => { const st = KIN.status(p); return `<div class="setrow" style="padding:6px 0"><p>${esc(S.names[p] || (p === 'a' ? 'Coast band' : 'Desert band'))}<small>${!st || !st.connected ? 'Not connected yet' : `Synced ${ago(st.synced)}${st.sent ? ' · band sent data ' + ago(new Date(st.sent).toISOString()) : ''}${st.error ? ' · ' + esc(st.error) : ''}`}</small></p></div>`; }).join('')}<div style="margin-top:12px"><button type="button" class="btn" data-act="lock" style="width:100%">Lock this phone</button></div></section>` : ''}
       <section class="sh-card"><div class="setrow"><p>Night edition<small>Dark paper for evenings</small></p><button class="theme" id="themeBtn" type="button" aria-label="Switch between light and dark"><span class="k"></span></button></div></section>
       <div style="margin-top:18px"><button type="button" class="btn primary" data-act="save">Done</button></div>
       <p class="explain" style="text-align:center">Sample pages for now. <button type="button" data-act="about" style="font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px">About connecting your bands</button></p>`;
