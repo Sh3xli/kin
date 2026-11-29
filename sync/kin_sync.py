@@ -40,6 +40,14 @@ def log(msg: str) -> None:
     print(f"[kin] {msg}", flush=True)
 
 
+def step_output(name: str, value: str) -> None:
+    """Tell the GitHub workflow something (no-op when run by hand)."""
+    path = os.environ.get("GITHUB_OUTPUT")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(f"{name}={value}\n")
+
+
 def fetch_day(api, day: str) -> dict:
     calls = {
         "stats": lambda: api.get_stats(day),
@@ -133,6 +141,15 @@ def main() -> int:
             previous = unseal(json.loads(OUT.read_text()), passcode)
         except Exception:
             log("Existing data file couldn't be opened with this passcode; starting fresh.")
+
+    # GitHub's own schedule is only a backup for the outside timer: skip if a sync just ran
+    within = os.environ.get("KIN_SKIP_IF_SYNCED_WITHIN")
+    if within and previous.get("synced"):
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(previous["synced"])).total_seconds() / 60
+        if age < float(within):
+            log(f"Last sync was {age:.0f} min ago, so this backup run has nothing to do.")
+            step_output("skipped", "true")
+            return 0
 
     people, failures = {}, []
     for pid in PEOPLE:

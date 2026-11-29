@@ -70,6 +70,38 @@ The first run brings in today, yesterday and six older days. Each run after that
 
 Open the address in **Safari**, enter the passcode, then tap **Share → Add to Home Screen**.
 
+## 6. On-time syncs with an outside timer
+
+GitHub's own schedule is best-effort and often runs late or skips. A free timer at **cron-job.org** asks GitHub to sync at :00 and :30 every hour instead. GitHub's schedule stays on as a backup, and it skips itself when the timer already ran.
+
+**a. Make a GitHub key that can only start this sync.**
+On GitHub: profile picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+
+| Setting | Value |
+|---|---|
+| Token name | `kin timer` |
+| Expiration | The longest it offers. Note the date; you'll renew the key then. |
+| Repository access | **Only select repositories** → `Sh3xli/kin` |
+| Permissions → Repository permissions → **Actions** | **Read and write** (leave everything else as it is) |
+
+Click **Generate token** and copy it. GitHub shows it only once.
+
+**b. Create the timer.**
+Sign up at cron-job.org, then **Create cronjob**:
+
+| Field | Value |
+|---|---|
+| Title | `Kin sync` |
+| URL | `https://api.github.com/repos/Sh3xli/kin/actions/workflows/kin.yml/dispatches` |
+| Execution schedule | **Every 30 minutes** |
+| Advanced → Request method | **POST** |
+| Advanced → Request body | `{"ref":"main"}` |
+| Advanced → Headers | `Authorization` = `Bearer ` followed by your key<br>`Accept` = `application/vnd.github+json`<br>`X-GitHub-Api-Version` = `2022-11-28`<br>`Content-Type` = `application/json` |
+
+Use **Test run** before saving. A response of **204** means GitHub accepted it, and a new "Kin sync" run appears under the repository's Actions tab. Save, and turn on failure notifications if you'd like an email when a call fails.
+
+The key can only start Actions in this one repository. If it ever leaks, delete it on GitHub and make a new one.
+
 ## Looking after it
 
 - **The footer of every page says when each band last synced.** Settings shows both bands.
