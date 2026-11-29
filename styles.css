@@ -197,11 +197,11 @@ h1.poster { font: 400 96px/.9 var(--display); text-transform: uppercase; margin-
 .rise .card { animation: rise .7s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 
-.ch { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); font: 700 10.5px/1 var(--sans); font-stretch: 85%; letter-spacing: .13em; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
-.ch::before { counter-increment: card; content: counter(card, decimal-leading-zero); color: var(--c); }
-.ch-r { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--muted); }
-.ch-r .arr { font: 400 15px/1 var(--sans); letter-spacing: 0; color: var(--c); transition: transform .3s var(--ease); }
-.card:active .arr { transform: translateX(3px); }
+.ch { display: flex; align-items: center; gap: 9px; min-width: 0; padding-bottom: 11px; border-bottom: 1.5px solid var(--ink); font: 800 14px/1 var(--sans); font-stretch: 70%; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
+.ch > span:not(.ch-r) { overflow: hidden; text-overflow: ellipsis; }
+.ch .ico { flex: none; width: 24px; height: 24px; margin: -3px 0 -3px -1px; background: var(--c); -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; transition: transform .4s var(--spring); }
+.card:active .ico { transform: rotate(-8deg) scale(1.08); }
+.ch-r { margin-left: auto; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 11px; letter-spacing: .08em; color: var(--muted); }
 .beat { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--heart); animation: beat var(--beat, 1s) ease-in-out infinite; }
 @keyframes beat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.5); } 26% { transform: scale(1); } 38% { transform: scale(1.25); } 52% { transform: scale(1); } }
 
@@ -382,8 +382,8 @@ h1.poster { font: 400 96px/.9 var(--display); text-transform: uppercase; margin-
 .sh-head h2 .unit { font-size: 20px; }
 .sh-head .sub { font: italic 400 16px/1.35 var(--serif); }
 .sh-card { margin-top: 14px; padding: 14px 15px 16px; border-radius: 10px; background: var(--card) var(--grain) 0 0 / 256px; background-blend-mode: multiply; border: 1px solid var(--rule); }
-.sh-card h4 { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 10px; font: 700 10px/1 var(--sans); font-stretch: 85%; letter-spacing: .13em; text-transform: uppercase; color: var(--ink); }
-.sh-card h4 span + span { color: var(--muted); }
+.sh-card h4 { margin: 0 0 14px; padding-bottom: 11px; border-bottom: 1.5px solid var(--ink); display: flex; justify-content: space-between; gap: 10px; font: 800 13px/1 var(--sans); font-stretch: 70%; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); }
+.sh-card h4 span + span { color: var(--muted); font-weight: 700; font-size: 11px; letter-spacing: .08em; }
 .list { margin: 14px 0 0; padding: 0; border-top: 1px solid var(--rule2); }
 .list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--rule); font-size: 14.5px; }
 .list dt { color: var(--muted); }

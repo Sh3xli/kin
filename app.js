@@ -204,7 +204,7 @@
   const card = (m, inner, { span = 1, i = 0, flat = false } = {}) =>
     `<div class="card${span === 2 ? ' span2' : ''}${flat ? ' flat' : ''}"${flat ? '' : ` role="button" tabindex="0" data-metric="${m}" aria-label="${M[m].label} details"`} style="--c:var(--${M[m].c});--i:${i}">${inner}</div>`;
   const ch = (m, right = '', { chev = true, label, beat } = {}) =>
-    `<div class="ch"><span>${label || M[m].label}</span><span class="ch-r">${beat ? `<i class="beat" style="--beat:${beat}"></i>` : ''}${right}${chev ? '<span class="arr">→</span>' : ''}</span></div>`;
+    `<div class="ch"><i class="ico" style="--ico:url(assets/icons/${m}.png)" aria-hidden="true"></i><span>${label || M[m].label}</span><span class="ch-r">${beat ? `<i class="beat" style="--beat:${beat}"></i>` : ''}${right}</span></div>`;
   const big = (v, unit = '', cls = '') => `<div class="num ${cls}">${roll(v)}${unit ? `<span class="unit">${unit}</span>` : ''}</div>`;
   const av = (p, cls = '') => `<span class="av ${p} ${cls}" aria-hidden="true"></span>`;
 

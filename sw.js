@@ -1,9 +1,10 @@
 // Kin service worker: the app works offline after the first visit.
-const VERSION = 'kin-v4';
+const VERSION = 'kin-v5';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'manifest.webmanifest',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'assets/coast.webp', 'assets/coast-fg.webp', 'assets/desert.webp', 'assets/desert-fg.webp', 'assets/night.webp', 'assets/night-fg.webp',
-  'assets/ridge.webp', 'assets/ridge-fg.webp', 'assets/grain.png', 'assets/avatar-a.webp', 'assets/avatar-b.webp'];
+  'assets/ridge.webp', 'assets/ridge-fg.webp', 'assets/grain.png', 'assets/avatar-a.webp', 'assets/avatar-b.webp',
+  ...['energy', 'steps', 'heart', 'sleep', 'stress', 'im', 'hrv', 'cal', 'vitals', 'activity'].map((n) => `assets/icons/${n}.png`)];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
